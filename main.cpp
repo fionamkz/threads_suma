@@ -1,8 +1,8 @@
-#include <iostream>
 #include <thread>
 #include <vector>
 #include <random>
-#include <mutex>
+#include <algorithm>
+#include <print>
 
 class SumTask {
 private:
@@ -17,12 +17,15 @@ public:
         std::mt19937 gen(rd());
         std::uniform_int_distribution<> dis(1, 1000);
 
+        std::vector<int> numbers;
         for (int i = 0; i < 100; ++i) {
-            sum += dis(gen);
+            int n = dis(gen);
+            numbers.push_back(n);
+            sum += n;
         }
 
-        std::lock_guard<std::mutex> guard(print_mutex);
-        std::cout << "Thread " << thread_id << " sum: " << sum << std::endl;
+        //mostrar suma y numeros
+        std::println("Thread {} sum: {}", thread_id, sum);
     }
 
     int getSum() const {
@@ -32,11 +35,7 @@ public:
     int getId() const {
         return thread_id;
     }
-
-    static std::mutex print_mutex;
 };
-
-std::mutex SumTask::print_mutex;
 
 int main() {
     const int THREAD_COUNT = 10;
@@ -55,17 +54,15 @@ int main() {
         t.join();
     }
 
-    //buscar thread con puntuacion mas alta
-    int max_sum = 0;
-    int max_id = -1;
-    for (const auto& task : tasks) {
-        if (task.getSum() > max_sum) {
-            max_sum = task.getSum();
-            max_id = task.getId();
-        }
-    }
+    //ordenar por suma ascendente
+    std::sort(tasks.begin(), tasks.end(),
+              [](const SumTask& a, const SumTask& b) {
+                  return a.getSum() < b.getSum();
+              });
 
-    std::cout << "\nThread con puntuación más alta: Thread " << max_id << " con suma " << max_sum << std::endl;
+    const auto& winner = tasks.back();
+    std::println("\nThread con puntuación más alta: Thread {} con suma {}",
+                 winner.getId(), winner.getSum());
 
     return 0;
 }
